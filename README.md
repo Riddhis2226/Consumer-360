@@ -1,6 +1,6 @@
-&lt;div align=&quot;center&quot;&gt;
+<div align="center">
 
-&lt;img src=&quot;assets/banner.png&quot; alt=&quot;Consumer-360 Retail Analytics Banner&quot; width=&quot;100%&quot; /&gt;
+<img src="assets/banner.png" alt="Consumer-360 Retail Analytics Banner" width="100%" />
 
 # Consumer-360 Retail Analytics
 
@@ -18,7 +18,7 @@
 
 [**Launch Live App**](https://consumer-360.streamlit.app/) · [Executive Summary](#executive-summary) · [Recommendations](#business-impact--strategic-recommendations) · [Metric Definitions](#metric-definitions--evaluation-scope) · [Architecture](#technical-architecture) · [Data Model](#data-model-retail_analytics) · [Deep Dive](#analytical-deep-dive) · [Live App Modules](#interactive-bi-modules) · [Run Locally](#local-reproduction)
 
-&lt;/div&gt;
+</div>
 
 ---
 
@@ -99,10 +99,12 @@ flowchart LR
 
 ## Analytical Deep Dive
 
-&lt;details&gt;
-&lt;summary&gt;&lt;b&gt;1. RFM &amp; K-Means Segmentation Breakdown&lt;/b&gt;&lt;/summary&gt;
+<details>
+<summary><b>1. RFM & K-Means Segmentation Breakdown</b></summary>
 
 <br/>
+
+
 
 | RFM Segment | Customers | Customer Share | Total Revenue | Revenue Share | Avg Recency | Avg Frequency |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -114,12 +116,14 @@ flowchart LR
 
 - **K-Means validation (`k=4`):** **Cluster 3** (`762` customers: `456` Champions + `306` Loyalists) captures **£5,587,685.98** (`64.67%` of total revenue), averaging **£7,332.92** per customer.
 
-&lt;/details&gt;
+</details>
 
-&lt;details&gt;
-&lt;summary&gt;&lt;b&gt;2. Cohort Retention &amp; Market Basket Benchmarks&lt;/b&gt;&lt;/summary&gt;
+<details>
+<summary><b>2. Cohort Retention & Market Basket Benchmarks</b></summary>
 
 <br/>
+
+
 
 - **Cohort retention (`M+0` – `M+12`):** Average retention rises from **20.52%** (`M+1`) to **29.98%** (`M+11`), anchored by the `2009-12` cohort (`951` customers), which peaks at **49.63%** in `M+11`.
 - **Top co-purchased SKU pairs (`pair_count >= 20`), ranked by shared baskets:**
@@ -132,7 +136,7 @@ flowchart LR
 | `WOODEN PICTURE FRAME WHITE FINISH` | `WOODEN FRAME ANTIQUE WHITE` | **554** | **12.73x** |
 | `RED RETROSPOT JUMBO BAG` | `JUMBO BAG STRAWBERRY` | **549** | 6.96x |
 
-&lt;/details&gt;
+</details>
 
 ---
 
@@ -140,7 +144,7 @@ flowchart LR
 
 **[Open the live app](https://consumer-360.streamlit.app/)**
 
-&lt;img src=&quot;assets/dashboard_overview.png&quot; alt=&quot;Consumer-360 Executive Overview Dashboard&quot; width=&quot;100%&quot; /&gt;
+<img src="assets/dashboard_overview.png" alt="Consumer-360 Executive Overview Dashboard" width="100%" />
 
 | Module | What you can do |
 | :--- | :--- |
@@ -219,10 +223,12 @@ uv run streamlit run app.py
 
 The dashboard tries Supabase, then local PostgreSQL, then falls back to the bundled CSVs in `data/supabase_db/`, so it runs without a database.
 
-&lt;details&gt;
-&lt;summary&gt;&lt;b&gt;Optional: rebuild or reload the database&lt;/b&gt;&lt;/summary&gt;
+<details>
+<summary><b>Optional: rebuild or reload the database</b></summary>
 
 <br/>
+
+
 
 ```bash
 # Rebuild everything from the raw ledger
@@ -233,7 +239,7 @@ uv run python scripts/run_etl.py --target local     # local | supabase | both
 .\upload_to_postgres.ps1 -Target local              # local | supabase
 ```
 
-&lt;/details&gt;
+</details>
 
 For cloud deployment, add your database credentials to your hosting platform's **Secrets** manager rather than committing them.
 
