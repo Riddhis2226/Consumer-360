@@ -1,24 +1,24 @@
-<div align="center">
+&lt;div align=&quot;center&quot;&gt;
 
-<img src="assets/banner.png" alt="Consumer-360 Retail Analytics Banner" width="100%" />
+&lt;img src=&quot;assets/banner.png&quot; alt=&quot;Consumer-360 Retail Analytics Banner&quot; width=&quot;100%&quot; /&gt;
 
 # Consumer-360 Retail Analytics
 
 **End-to-end customer intelligence pipeline, commercial strategy, and a live cloud BI dashboard**
 
-[![Live App](https://img.shields.io/badge/Live_App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://consumer-360.streamlit.app/)
-[![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Plotly](https://img.shields.io/badge/Plotly-3F4F75?logo=plotly&logoColor=white)](https://plotly.com/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![uv](https://img.shields.io/badge/uv-managed-DE5FE9?logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[](https://consumer-360.streamlit.app/)
+[](https://www.python.org/)
+[](https://www.postgresql.org/)
+[](https://plotly.com/)
+[](https://scikit-learn.org/)
+[](https://docs.astral.sh/uv/)
+[License: MIT](https://www.google.com/search?q=LICENSE)
 
 *Bridging **data engineering and statistical modeling** with **commercial strategy and revenue optimization** across **399,568** retail transactions.*
 
-[Executive Summary](#executive-summary) · [Recommendations](#business-impact--strategic-recommendations) · [Architecture](#technical-architecture) · [Data Model](#data-model-retail_analytics) · [Deep Dive](#analytical-deep-dive) · [Live App](#interactive-bi-modules) · [Repository](#repository-structure) · [Run Locally](#local-reproduction)
+[**Launch Live App**](https://consumer-360.streamlit.app/) · [Executive Summary](#executive-summary) · [Recommendations](#business-impact--strategic-recommendations) · [Metric Definitions](#metric-definitions--evaluation-scope) · [Architecture](#technical-architecture) · [Data Model](#data-model-retail_analytics) · [Deep Dive](#analytical-deep-dive) · [Live App Modules](#interactive-bi-modules) · [Run Locally](#local-reproduction)
 
-</div>
+&lt;/div&gt;
 
 ---
 
@@ -33,6 +33,7 @@
 | **Order Volume** | **18,966 invoices** | **£455.53** AOV · **290.8 units/basket** (wholesale-heavy demand) |
 | **Customer Base** | **4,285 buyers** | Top 10% (`429`) generate **59.79%** of revenue; top 20% (`857`) generate **73.38%** |
 | **Catalog Breadth** | **4,008 SKUs** | **51,240** co-purchased product pairs (`pair_count >= 20`) |
+| **Revenue at Risk** | **£2,164,946** | **25.1%** of lifetime spend sits in accounts inactive for `>45` days |
 
 ---
 
@@ -47,15 +48,25 @@
 
 ---
 
+## Metric Definitions & Evaluation Scope
+
+- **Dataset & Evaluation Window:** All figures are **historical realized metrics** computed on the cleaned **UCI Online Retail II** dataset (`2009-12-01` – `2010-12-09`, `399,568` valid positive-revenue invoice lines across `18,966` invoices, `4,285` customers, and `37` countries). Cancellations (`Invoice` starting with `C`), non-positive quantities/prices, and rows without `CustomerID` are excluded.
+- **RFM & K-Means Segmentation:** Customers are scored on `Recency`, `Frequency`, and `Monetary` quartiles (`1–4` per dimension, `12`-point composite score). For unsupervised validation, `recency`, `frequency`, and `monetary` are log-transformed (`np.log1p`) and standardized (`StandardScaler`) before K-Means (`k=4`, silhouette score `0.3331`).
+- **Revenue at Risk:** Lifetime historical spend attributed to accounts with `>45` days of inactivity at the reporting cutoff (`£2,164,946`, or `25.1%` of total revenue).
+- **Market Basket Affinity:** Co-purchase pairs are deduplicated on `(invoice, stock_code)` prior to self-joining, filtered to `pair_count >= 20` (`51,240` pairs), and ranked by `Lift`.
+- **Known Limitations:** Data reflects a historical (`2009–2010`), UK-concentrated, wholesale-heavy catalog; metrics represent retrospective batch analytics rather than live streaming ERP feeds.
+
+---
+
 ## Technical Architecture
 
 ```mermaid
 flowchart LR
-    A["Raw Transaction Ledger"] --> B["Data Audit & RFM Engineering<br/>week1_eda.ipynb"]
+    A["Raw Transaction Ledger<br/>UCI Online Retail II"] --> B["Audit, RFM & K-Means<br/>week1_eda.ipynb · run_etl.py"]
     B --> C[("Local PostgreSQL<br/>retail_analytics")]
     C --> D["SQL Views & Affinity Engine<br/>week2_views.sql<br/>week2_market_basket.sql"]
     C --> E["K-Means & Cohort Modeling<br/>week2_segmentation.ipynb<br/>week2_cohorts.ipynb"]
-    D --> F[("Managed Cloud PostgreSQL")]
+    D --> F[("Supabase Cloud PostgreSQL<br/>IPv4 Session Pooler")]
     E --> F
     F --> G["Live Streamlit BI Platform<br/>app.py"]
 ```
@@ -67,7 +78,7 @@ flowchart LR
 | **SQL-side basket deduplication** | `week2_market_basket.sql` deduplicates `(invoice, stock_code)` in a CTE before the self-join, so repeated line items on one invoice never inflate support or lift. |
 | **Skew-normalized clustering** | Retail spend is heavily right-skewed (`£455` AOV, wholesale buyers above `£300k`). `recency`, `frequency`, and `monetary` are log-transformed (`np.log1p`) and standardized (`StandardScaler`) before K-Means (`k=4`, silhouette `0.3331`). |
 | **Indexed analytical warehouse** | Fact and dimension tables are indexed on `invoice_date`, `customer_id`, and `rfm_segment` for sub-second filtering and view aggregation. |
-| **Resilient cloud connectivity** | The Streamlit layer uses `sqlalchemy.URL.create` over an IPv4-compatible database pooler, with `@st.cache_data` for fast, reliable cloud rendering. |
+| **Resilient cloud connectivity** | The Streamlit layer uses `sqlalchemy.URL.create` over an IPv4-compatible database pooler, with `@st.cache_data` and a local CSV fallback for zero-downtime rendering. |
 
 ---
 
@@ -88,8 +99,8 @@ flowchart LR
 
 ## Analytical Deep Dive
 
-<details>
-<summary><b>1. RFM & K-Means Segmentation Breakdown</b></summary>
+&lt;details&gt;
+&lt;summary&gt;&lt;b&gt;1. RFM &amp; K-Means Segmentation Breakdown&lt;/b&gt;&lt;/summary&gt;
 
 <br/>
 
@@ -103,10 +114,10 @@ flowchart LR
 
 - **K-Means validation (`k=4`):** **Cluster 3** (`762` customers: `456` Champions + `306` Loyalists) captures **£5,587,685.98** (`64.67%` of total revenue), averaging **£7,332.92** per customer.
 
-</details>
+&lt;/details&gt;
 
-<details>
-<summary><b>2. Cohort Retention & Market Basket Benchmarks</b></summary>
+&lt;details&gt;
+&lt;summary&gt;&lt;b&gt;2. Cohort Retention &amp; Market Basket Benchmarks&lt;/b&gt;&lt;/summary&gt;
 
 <br/>
 
@@ -121,7 +132,7 @@ flowchart LR
 | `WOODEN PICTURE FRAME WHITE FINISH` | `WOODEN FRAME ANTIQUE WHITE` | **554** | **12.73x** |
 | `RED RETROSPOT JUMBO BAG` | `JUMBO BAG STRAWBERRY` | **549** | 6.96x |
 
-</details>
+&lt;/details&gt;
 
 ---
 
@@ -129,12 +140,15 @@ flowchart LR
 
 **[Open the live app](https://consumer-360.streamlit.app/)**
 
+&lt;img src=&quot;assets/dashboard_overview.png&quot; alt=&quot;Consumer-360 Executive Overview Dashboard&quot; width=&quot;100%&quot; /&gt;
+
 | Module | What you can do |
 | :--- | :--- |
-| **Executive Overview** | Dual-axis monthly net revenue and order volume trend, top 10 countries ranking, hourly order volume profile |
-| **Customer Segmentation** | RFM revenue vs. headcount, K-Means cluster profiles, recency vs. monetary (log-scale) scatter plot, filtered CSV export |
-| **Cohort Retention** | Annotated `M+0` to `M+12` retention heatmap and average retention trajectory |
-| **Market Basket** | Live SKU keyword search with adjustable `Min Co-Purchased Baskets` and `Min Lift` sliders for bundle discovery |
+| **Executive Overview** | KPI strip (`£8.64M` revenue, `£2.16M` at risk), dual-axis monthly revenue & order trajectory, Pareto tier concentration, and Customer Tier Performance table |
+| **Customer Intelligence** | RFM revenue vs. headcount, K-Means cluster profiles, recency vs. monetary (log-scale) scatter plot, and filtered CSV export |
+| **Retention & Cohorts** | Annotated `M+0` to `M+12` retention heatmap and average retention trajectory |
+| **Merchandising & Bundles** | Live SKU keyword search with adjustable `Min Orders Together` and `Min Bundle Lift` sliders for bundle discovery |
+| **Markets & Timing** | Geographic revenue ranking across `37` countries (with UK toggle) and hourly order volume profile |
 
 ---
 
@@ -144,7 +158,8 @@ flowchart LR
 Consumer-360/
 ├── app.py                                  # Streamlit + Plotly dashboard (Supabase → local PostgreSQL → CSV fallback)
 ├── assets/
-│   └── banner.png                          # Repository hero banner
+│   ├── banner.png                          # Repository hero banner
+│   └── dashboard_overview.png              # Live dashboard Executive Overview screenshot
 ├── data/
 │   ├── processed/                          # Week 1–2 analytical exports
 │   │   ├── cleaned_retail_week1.csv
@@ -204,8 +219,8 @@ uv run streamlit run app.py
 
 The dashboard tries Supabase, then local PostgreSQL, then falls back to the bundled CSVs in `data/supabase_db/`, so it runs without a database.
 
-<details>
-<summary><b>Optional: rebuild or reload the database</b></summary>
+&lt;details&gt;
+&lt;summary&gt;&lt;b&gt;Optional: rebuild or reload the database&lt;/b&gt;&lt;/summary&gt;
 
 <br/>
 
@@ -218,7 +233,7 @@ uv run python scripts/run_etl.py --target local     # local | supabase | both
 .\upload_to_postgres.ps1 -Target local              # local | supabase
 ```
 
-</details>
+&lt;/details&gt;
 
 For cloud deployment, add your database credentials to your hosting platform's **Secrets** manager rather than committing them.
 
@@ -230,4 +245,4 @@ For cloud deployment, add your database credentials to your hosting platform's *
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](https://www.google.com/search?q=LICENSE).
